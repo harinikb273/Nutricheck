@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NutriCheck — Dietary Protocol Dashboard</title>
+  <meta name="description" content="Personalized dietary recovery protocol based on NutriCheck deficiency analysis"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="dashboard.css"/>
+</head>
+<body>
+
+<!-- ══════════ TOP NAV ══════════ -->
+<nav class="top-nav" id="topNav">
+  <a href="index.html" class="logo-text">Nutri<span>Check</span></a>
+  <div class="nav-btns">
+    <button onclick="scrollToSection('#severity-section')" class="nav-btn">🎯 Confidence Score</button>
+    <button onclick="scrollToSection('#diet-section')" class="nav-btn nav-btn--primary">🥗 Dietary Plan</button>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- ══════════ HERO ══════════ -->
+  <section class="hero">
+    <p class="hero-tag">PERSONALIZED PROTOCOL</p>
+    <h1>Dietary <span class="hl">Recovery</span> Dashboard</h1>
+    <p class="hero-sub">Evidence-based nutritional recovery plan generated from your clinical analysis.</p>
+  </section>
+
+  <!-- ══════════ NO DATA BANNER ══════════ -->
+  <div id="noDataBanner" class="no-data" style="display:none;">
+    <div class="no-data-icon">📋</div>
+    <h3>No Analysis Data Found</h3>
+    <p>Please analyze a report on the <a href="index.html">main page</a> first.</p>
+  </div>
+
+  <!-- ══════════ SEVERITY & CONFIDENCE ══════════ -->
+  <section id="severity-section" class="section" style="display:none;">
+    <h2 class="section-title">Severity Assessment & <span class="hl">Confidence</span></h2>
+
+    <!-- Severity Cards -->
+    <div id="severityCards" class="severity-grid"></div>
+
+
+    <!-- Raw Scores -->
+    <details class="raw-scores-details">
+      <summary>View All Raw Model Scores</summary>
+      <div id="rawScoresGrid" class="raw-grid"></div>
+    </details>
+  </section>
+
+  <!-- ══════════ DIETARY PLAN ══════════ -->
+  <section id="diet-section" class="section" style="display:none;">
+    <div class="section-header-row">
+      <h2 class="section-title">Dietary <span class="hl">Recovery</span> Plan</h2>
+      <!-- Veg / Non-Veg Toggle -->
+      <div class="toggle-wrap">
+        <span class="toggle-label" id="toggleLabelVeg">🥬 Veg</span>
+        <label class="toggle">
+          <input type="checkbox" id="dietToggle" onchange="toggleDietMode()"/>
+          <span class="toggle__slider"></span>
+        </label>
+        <span class="toggle-label" id="toggleLabelNv">🍗 Non-Veg</span>
+      </div>
+    </div>
+
+    <div id="dietCards" class="diet-grid"></div>
+  </section>
+
+  <!-- ══════════ EXERCISE ══════════ -->
+  <section id="exercise-section" class="section" style="display:none;">
+    <h2 class="section-title">Exercise <span class="hl">Recommendations</span></h2>
+    <p class="section-sub">Physical activities to complement your dietary recovery and enhance nutrient absorption.</p>
+    <div id="exerciseCards" class="exercise-grid"></div>
+  </section>
+
+  <!-- ══════════ ALL-CLEAR ══════════ -->
+  <section id="allClearSection" class="section" style="display:none;">
+    <div class="all-clear-card">
+      <div class="all-clear-icon">✅</div>
+      <h2>No Deficiencies Detected</h2>
+      <p id="allClearMsg">Your report shows no detected nutrient deficiencies. Maintain a balanced diet.</p>
+      <a href="index.html" class="nav-btn nav-btn--primary" style="margin-top:20px;">← Back to Analyzer</a>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══════════ BOTTOM NAV ══════════ -->
+<footer class="bottom-nav" id="bottomNav">
+  <button onclick="scrollToSection('#severity-section')" class="nav-btn">🎯 Confidence Score</button>
+  <button onclick="scrollToSection('#diet-section')" class="nav-btn nav-btn--primary">🥗 Dietary Plan</button>
+  <button onclick="scrollToSection('#exercise-section')" class="nav-btn">🏃 Exercises</button>
+  <a href="index.html" class="nav-btn">← Back</a>
+</footer>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

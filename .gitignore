@@ -1,0 +1,26 @@
+# Large model files
+backend/model/model.safetensors
+backend/model/tokenizer.json
+backend/model/config.json
+backend/model/tokenizer_config.json
+
+# Python
+__pycache__/
+*.pyc
+.env
+venv/
+
+# OS files
+.DS_Store
+Thumbs.db
+venv/
+__pycache__/
+*.pyc
+.env
+node_modules/
+
+# models
+*.safetensors
+*.zip
+*.pt
+*.bin

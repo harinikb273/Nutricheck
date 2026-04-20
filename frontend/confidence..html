@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NutriCheck — Confidence Analysis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0a0f;
+      --surface:   #111118;
+      --surface2:  #1a1a24;
+      --border:    rgba(255,255,255,0.07);
+      --accent:    #7ef7c4;
+      --accent2:   #f7c47e;
+      --accent3:   #f77e7e;
+      --text:      #e8e8f0;
+      --muted:     #666680;
+      --high:      #7ef7c4;
+      --med:       #f7c47e;
+      --low:       #f77e7e;
+      --font-head: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: 0.4;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      position: relative; z-index: 1;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 28px 0 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .logo-text {
+      font-family: var(--font-head);
+      font-size: 1.3rem; font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .logo-text span { color: var(--accent); }
+
+    .back-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Page title ── */
+    .page-hero {
+      padding: 48px 0 36px;
+    }
+    .page-hero .eyebrow {
+      font-size: 0.72rem; letter-spacing: 0.18em; color: var(--accent);
+      text-transform: uppercase; margin-bottom: 12px;
+    }
+    .page-hero h1 {
+      font-family: var(--font-head);
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800; line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+    .page-hero h1 span { color: var(--accent); }
+    .page-hero p {
+      margin-top: 14px; color: var(--muted);
+      font-size: 0.85rem; max-width: 480px; line-height: 1.7;
+    }
+
+    /* ── Meta bar ── */
+    .meta-bar {
+      display: flex; gap: 24px; flex-wrap: wrap;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 36px;
+      font-size: 0.78rem;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: 3px; }
+    .meta-item .label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; }
+    .meta-item .value { color: var(--text); font-weight: 500; }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 0.7rem; letter-spacing: 0.15em; color: var(--muted);
+      text-transform: uppercase; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── Gauge grid ── */
+    .gauge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+      margin-bottom: 48px;
+    }
+
+    .gauge-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s, border-color 0.25s;
+      animation: fadeUp 0.5s ease both;
+    }
+    .gauge-card:hover { transform: translateY(-3px); }
+    .gauge-card.high  { border-top: 2px solid var(--high); }
+    .gauge-card.high:hover { border-color: var(--high); }
+    .gauge-card.med   { border-top: 2px solid var(--med); }
+    .gauge-card.med:hover  { border-color: var(--med); }
+    .gauge-card.low   { border-top: 2px solid var(--low); }
+    .gauge-card.low:hover  { border-color: var(--low); }
+
+    /* background glow */
+    .gauge-card::before {
+      content: '';
+      position: absolute; top: -40px; right: -40px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      opacity: 0.06;
+      pointer-events: none;
+    }
+    .gauge-card.high::before { background: var(--high); }
+    .gauge-card.med::before  { background: var(--med); }
+    .gauge-card.low::before  { background: var(--low); }
+
+    .gc-nutrient {
+      font-family: var(--font-head);
+      font-size: 1.05rem; font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .gc-status {
+      font-size: 0.74rem; color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    /* SVG radial gauge */
+    .gauge-svg-wrap {
+      display: flex; justify-content: center;
+      margin-bottom: 18px;
+    }
+    .gauge-svg { width: 120px; height: 70px; overflow: visible; }
+
+    .gauge-track { fill: none; stroke: var(--surface2); stroke-width: 8; stroke-linecap: round; }
+    .gauge-fill  { fill: none; stroke-width: 8; stroke-linecap: round;
+                   transition: stroke-dashoffset 1.2s cubic-bezier(.17,.67,.3,1.2); }
+    .gauge-value {
+      font-family: var(--font-head);
+      font-size: 1.4rem; font-weight: 800;
+      text-anchor: middle; dominant-baseline: middle;
+    }
+    .gauge-label-svg { font-size: 0.55rem; text-anchor: middle; fill: var(--muted); }
+
+    /* Linear bar underneath */
+    .gc-bar-wrap { margin-top: 4px; }
+    .gc-bar-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.7rem; color: var(--muted); margin-bottom: 5px;
+    }
+    .gc-bar {
+      height: 4px; border-radius: 2px;
+      background: var(--surface2); overflow: hidden;
+    }
+    .gc-fill {
+      height: 100%; border-radius: 2px;
+      width: 0; transition: width 1s ease 0.3s;
+    }
+    .high .gc-fill { background: var(--high); }
+    .med  .gc-fill { background: var(--med); }
+    .low  .gc-fill { background: var(--low); }
+
+    /* level badge */
+    .gc-badge {
+      display: inline-block;
+      font-size: 0.65rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 20px;
+      margin-top: 14px;
+    }
+    .high .gc-badge { background: rgba(126,247,196,0.12); color: var(--high); }
+    .med  .gc-badge { background: rgba(247,196,126,0.12); color: var(--med); }
+    .low  .gc-badge { background: rgba(247,126,126,0.12); color: var(--low); }
+
+    /* stagger animation */
+    .gauge-card:nth-child(1) { animation-delay: 0.05s; }
+    .gauge-card:nth-child(2) { animation-delay: 0.12s; }
+    .gauge-card:nth-child(3) { animation-delay: 0.19s; }
+    .gauge-card:nth-child(4) { animation-delay: 0.26s; }
+    .gauge-card:nth-child(5) { animation-delay: 0.33s; }
+    .gauge-card:nth-child(6) { animation-delay: 0.40s; }
+
+    /* ── Ranked bar chart ── */
+    .ranked-section { margin-bottom: 48px; }
+    .ranked-row {
+      display: grid;
+      grid-template-columns: 130px 1fr 52px;
+      align-items: center; gap: 14px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      animation: fadeUp 0.4s ease both;
+    }
+    .ranked-row:last-child { border-bottom: none; }
+    .ranked-name { font-size: 0.82rem; color: var(--text); }
+    .ranked-bar-track {
+      height: 6px; border-radius: 3px;
+      background: var(--surface2); overflow: hidden;
+    }
+    .ranked-bar-fill {
+      height: 100%; border-radius: 3px;
+      width: 0; transition: width 1s ease 0.4s;
+    }
+    .ranked-pct {
+      font-size: 0.78rem; font-weight: 600;
+      text-align: right;
+    }
+
+    /* ── Summary ribbon ── */
+    .summary-ribbon {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 48px;
+      font-size: 0.84rem; line-height: 1.7; color: var(--text);
+    }
+    .summary-ribbon .sr-label {
+      font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 8px;
+    }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex; gap: 20px; flex-wrap: wrap;
+      margin-bottom: 20px; font-size: 0.75rem;
+    }
+    .legend-item { display: flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* ── No data state ── */
+    .no-data {
+      text-align: center; padding: 80px 20px;
+      color: var(--muted);
+    }
+    .no-data .nd-icon { font-size: 3rem; margin-bottom: 16px; }
+    .no-data h3 { font-family: var(--font-head); font-size: 1.2rem; color: var(--text); margin-bottom: 8px; }
+    .no-data p { font-size: 0.82rem; line-height: 1.6; }
+    .no-data a {
+      display: inline-block; margin-top: 20px;
+      padding: 10px 22px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--accent);
+      font-family: var(--font-mono); font-size: 0.8rem;
+      text-decoration: none; transition: border-color 0.2s;
+    }
+    .no-data a:hover { border-color: var(--accent); }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 0; margin-top: 24px;
+      display: flex; justify-content: space-between;
+      font-size: 0.72rem; color: var(--muted);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .gauge-grid { grid-template-columns: 1fr 1fr; }
+      .ranked-row { grid-template-columns: 100px 1fr 42px; }
+      .meta-bar { gap: 14px; }
+    }
+    @media (max-width: 380px) {
+      .gauge-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo" onclick="window.location.href='index.html'">
+      <div class="logo-text">Nutri<span>Check</span></div>
+    </div>
+    <a href="index.html" class="back-btn">← Back to Detector</a>
+  </header>
+
+  <!-- HERO -->
+  <div class="page-hero">
+    <div class="eyebrow">// confidence analysis</div>
+    <h1>Prediction<br><span>Confidence</span> Levels</h1>
+    <p>Detailed breakdown of model confidence scores for each detected nutrient deficiency.</p>
+  </div>
+
+  <!-- DYNAMIC CONTENT -->
+  <div id="pageContent"></div>
+
+  <footer>
+    <span>NutriCheck v1.0 — BioBERT Model</span>
+    <span id="footerTime"></span>
+  </footer>
+
+</div>
+
+<script>
+  document.getElementById('footerTime').textContent =
+    new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+  // ── Load data from sessionStorage ──
+  const raw = sessionStorage.getItem('nutricheck_results');
+  const content = document.getElementById('pageContent');
+
+  if (!raw) {
+    content.innerHTML = `
+      <div class="no-data">
+        <div class="nd-icon">📭</div>
+        <h3>No Analysis Data Found</h3>
+        <p>Run a prediction on the main page first,<br>then open this page via the results view.</p>
+        <a href="index.html">← Go to Detector</a>
+      </div>`;
+  } else {
+    const data = JSON.parse(raw);
+    renderConfidencePage(data);
+  }
+
+  function renderConfidencePage(data) {
+    const deficiencies = data.deficiencies || [];
+    const rawEntities  = data.raw_entities  || [];
+    const patientId    = data.patient_id;
+    const ts           = data.timestamp ? new Date(data.timestamp).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—';
+
+    // ── Meta bar ──
+    let html = `<div class="meta-bar">`;
+    if (patientId) html += `<div class="meta-item"><span class="label">Patient ID</span><span class="value">${patientId}</span></div>`;
+    html += `<div class="meta-item"><span class="label">Analysed At</span><span class="value">${ts}</span></div>`;
+    html += `<div class="meta-item"><span class="label">Deficiencies Found</span><span class="value">${deficiencies.length}</span></div>`;
+    html += `<div class="meta-item"><span class="label">Entities Scanned</span><span class="value">${rawEntities.length}</span></div>`;
+    html += `</div>`;
+
+    // ── Summary ribbon ──
+    if (data.summary) {
+      html += `<div class="summary-ribbon">
+        <div class="sr-label">// Model Summary</div>
+        ${data.summary}
+      </div>`;
+    }
+
+    // ── Gauge cards ──
+    if (deficiencies.length > 0) {
+      html += `<div class="section-label">Detected Deficiencies — Radial Confidence</div>`;
+      html += `<div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--high)"></div> High ≥ 75%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--med)"></div> Medium 50–74%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--low)"></div> Low &lt; 50%</div>
+      </div>`;
+      html += `<div class="gauge-grid">`;
+      deficiencies.forEach((d, i) => {
+        const conf  = Math.round(d.confidence * 100);
+        const level = conf >= 75 ? 'high' : conf >= 50 ? 'medium' : 'low';
+        const cssLevel = level;
+        const color = level === 'high' ? 'var(--high)' : level === 'medium' ? 'var(--med)' : 'var(--low)';
+        const badgeLabel = level === 'high' ? 'High Confidence' : level === 'medium' ? 'Moderate' : 'Low Confidence';
+
+        // Arc: half-circle gauge (path from -180° to 0°)
+        // We use a semicircle: cx=60,cy=60,r=46, arc from left to right
+        const r = 46, cx = 60, cy = 60;
+        const startAngle = Math.PI;          // left
+        const endAngle   = 2 * Math.PI;      // right (full semicircle)
+        const totalLen   = Math.PI * r;      // half circumference
+
+        const sx1 = cx + r * Math.cos(startAngle);
+        const sy1 = cy + r * Math.sin(startAngle);
+        const ex1 = cx + r * Math.cos(endAngle);
+        const ey1 = cy + r * Math.sin(endAngle);
+        const trackD = `M ${sx1} ${sy1} A ${r} ${r} 0 0 1 ${ex1} ${ey1}`;
+
+        const fillLen = (conf / 100) * totalLen;
+        const dashArray  = `${totalLen} ${totalLen}`;
+        const dashOffset  = totalLen;                   // start hidden
+        const dashOffsetFinal = totalLen - fillLen;     // reveal to conf%
+
+        html += `<div class="gauge-card ${cssLevel}" data-conf="${conf}" data-dash-final="${dashOffsetFinal.toFixed(2)}" data-dash-array="${totalLen.toFixed(2)}">
+          <div class="gc-nutrient">${d.nutrient}</div>
+          <div class="gc-status">● ${d.status}</div>
+          <div class="gauge-svg-wrap">
+            <svg class="gauge-svg" viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg">
+              <path class="gauge-track" d="${trackD}"/>
+              <path class="gauge-fill" d="${trackD}"
+                stroke="${color}"
+                stroke-dasharray="${dashArray}"
+                stroke-dashoffset="${totalLen}"
+                data-target="${dashOffsetFinal.toFixed(2)}"/>
+              <text class="gauge-value" x="60" y="54" fill="${color}">${conf}%</text>
+            </svg>
+          </div>
+          <div class="gc-bar-wrap">
+            <div class="gc-bar-label"><span>0%</span><span>100%</span></div>
+            <div class="gc-bar"><div class="gc-fill" data-w="${conf}"></div></div>
+          </div>
+          <span class="gc-badge">${badgeLabel}</span>
+        </div>`;
+      });
+      html += `</div>`;
+    } else {
+      html += `<div class="no-data">
+        <div class="nd-icon">✅</div>
+        <h3>No Deficiencies Detected</h3>
+        <p>The model found no nutrient deficiencies above the confidence threshold.</p>
+      </div>`;
+    }
+
+    // ── Ranked bar chart from raw_entities ──
+    if (rawEntities.length > 0) {
+      const sorted = [...rawEntities].sort((a, b) => b.score - a.score);
+      html += `<div class="ranked-section">
+        <div class="section-label">Full Probability Breakdown — All Entities</div>`;
+      sorted.forEach((e, i) => {
+        const pct   = Math.round(e.score * 100);
+        const color = pct >= 40 ? 'var(--low)' : pct >= 20 ? 'var(--med)' : 'var(--high)';
+        html += `<div class="ranked-row" style="animation-delay:${0.04 * i}s">
+          <div class="ranked-name">${e.nutrient}</div>
+          <div class="ranked-bar-track">
+            <div class="ranked-bar-fill" data-w="${pct}" style="background:${color}"></div>
+          </div>
+          <div class="ranked-pct" style="color:${color}">${pct}%</div>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    content.innerHTML = html;
+
+    // ── Animate arcs ──
+    setTimeout(() => {
+      document.querySelectorAll('.gauge-fill').forEach(path => {
+        const target = path.getAttribute('data-target');
+        path.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.17,.67,.3,1.2)';
+        path.style.strokeDashoffset = target;
+      });
+      document.querySelectorAll('.gc-fill').forEach(el => {
+        el.style.width = el.dataset.w + '%';
+      });
+      document.querySelectorAll('.ranked-bar-fill').forEach(el => {
+        el.style.width = el.dataset.w + '%';
+      });
+    }, 150);
+  }
+</script>
+</body>
+</html>
